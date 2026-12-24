@@ -5,5 +5,6 @@
   "description": "Batch-generate 768p AI videos with native 48kHz lip-sync audio via api.eumelos.com (no monthly subscription, exact $0.040/sec billing).",
   "version": "0.1",
   "input": "./input_schema.json",
+  "output": "./output_schema.json",
   "dockerfile": "../Dockerfile"
 }

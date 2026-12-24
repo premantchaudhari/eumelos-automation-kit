@@ -3,7 +3,6 @@
 Plug-and-play batch video & native lip-sync automation tools for **[Eumelos](https://eumelos.com)** (`api.eumelos.com`).
 
 - **Exact nominal pricing:** `$0.040/sec` (`5s = $0.20`, `10s = $0.40`) — no monthly subscription, credits never expire.
-- **Fast renders:** ~60–95s for 5s single shots, ~1.5–2.5 min for 8s–10s continuous shots on RTX PRO 6000.
 - **Built-in safety net:** Failed renders auto-refund; 1-click self-serve Glitch Refunds (up to 2/account within 24h).
 
 ## What's Inside

@@ -1,0 +1,11 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "Eumelos Batch UGC Video Generator Output",
+  "properties": {
+    "results": {
+      "type": "string",
+      "title": "Rendered Video Jobs",
+      "template": "{{links.apiDefaultDatasetUrl}}/items"
+    }
+  }
+}

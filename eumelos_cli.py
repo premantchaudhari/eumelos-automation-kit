@@ -83,7 +83,7 @@ def render_single(
     if seed is not None:
         payload["seed"] = seed
 
-    created = _api_request("POST", "/v1/videos", api_key, payload=payload)
+    created = _api_request("POST", "/v1/videos/generate", api_key, payload=payload)
     job_id = created["id"]
     deadline = time.monotonic() + poll_timeout
 

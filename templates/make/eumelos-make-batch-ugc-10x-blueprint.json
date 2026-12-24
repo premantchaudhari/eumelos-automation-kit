@@ -63,7 +63,7 @@
       },
       "metadata": {
         "designer": {"x": 900, "y": 0},
-        "notes": "Waits 90s for RTX PRO 6000 render (~60-95s wall time for 5s Pro clips). For instant async delivery, pass webhook_url in Module 3."
+        "notes": "Pauses before polling for completion. For instant async delivery without sleeping, pass webhook_url in Module 3."
       }
     },
     {
