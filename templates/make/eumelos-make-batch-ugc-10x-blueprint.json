@@ -1,0 +1,172 @@
+{
+  "name": "Eumelos 10x Batch UGC Hook Generator ($2.00 Total Run)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "json:ParseJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "json": "{\"hooks\": [{\"hook_id\": \"hook_01\", \"angle\": \"Pain Agitation\", \"prompt\": \"Vertical 9:16 handheld smartphone UGC in a bright sunlit kitchen. A relatable woman in her late 20s speaks directly to camera with natural energy: <d>[English] Stop paying forty dollars a month for AI tools you only open twice.</d>\"}, {\"hook_id\": \"hook_02\", \"angle\": \"Speed Proof\", \"prompt\": \"Vertical 9:16 handheld smartphone UGC in a sunlit modern home office. A young founder in a dark crewneck smiles warmly at camera: <d>[English] We just generated ten spoken ad hooks in two minutes for two dollars total.</d>\"}, {\"hook_id\": \"hook_03\", \"angle\": \"Contrarian Take\", \"prompt\": \"Vertical 9:16 natural window-lit smartphone selfie video in a minimalist studio. A confident creative strategist gestures naturally: <d>[English] Your ad creatives are not failing because of targeting\\u2014your first three seconds are boring.</d>\"}, {\"hook_id\": \"hook_04\", \"angle\": \"Agency Scale\", \"prompt\": \"Vertical 9:16 handheld smartphone UGC in a bright coworking lounge. An energetic agency owner speaks clearly to lens: <d>[English] Here is how our agency tests twenty fresh video hooks every Monday without booking a studio.</d>\"}, {\"hook_id\": \"hook_05\", \"angle\": \"Before / After\", \"prompt\": \"Vertical 9:16 handheld smartphone video in a cozy sunlit living room. A creator leans slightly toward the camera with authentic micro-expressions: <d>[English] I used to spend all Sunday filming hooks\\u2014now one spreadsheet renders them while I grab coffee.</d>\"}, {\"hook_id\": \"hook_06\", \"angle\": \"Cost Transparency\", \"prompt\": \"Vertical 9:16 daylight smartphone UGC in a clean studio corner. A friendly marketer speaks briskly to camera: <d>[English] Twenty cents per spoken clip, zero monthly subscription, and credits that never expire.</d>\"}, {\"hook_id\": \"hook_07\", \"angle\": \"Social Proof\", \"prompt\": \"Vertical 9:16 handheld smartphone UGC at a bright wooden desk with plants behind. A DTC brand founder speaks enthusiastically: <d>[English] Three of our top-performing Reels this month started as five-second API test clips.</d>\"}, {\"hook_id\": \"hook_08\", \"angle\": \"Multilingual / Localization\", \"prompt\": \"Vertical 9:16 warm natural indoor daylight smartphone video. A young creator speaks warmly to camera: <d>[English] Launch the same winning product hook in English, Spanish, and Hindi before lunch.</d>\"}, {\"hook_id\": \"hook_09\", \"angle\": \"Developer / Automation\", \"prompt\": \"Vertical 9:16 natural daylight desk shot. An indie developer speaks casually straight to camera: <d>[English] One POST request, native lip-sync audio, and a webhook straight into your Google Drive.</d>\"}, {\"hook_id\": \"hook_10\", \"angle\": \"Risk-Reversal CTA\", \"prompt\": \"Vertical 9:16 bright handheld smartphone UGC in a modern apartment. A smiling creator speaks clearly: <d>[English] Try a nine-dollar starter pack\\u2014forty-five clips, and one-click refunds if any render glitches.</d>\"}]}"
+      },
+      "metadata": {
+        "designer": {"x": 0, "y": 0},
+        "notes": "Edit the 10 UGC hook variants here, or replace Module 1 with Google Sheets -> Search Rows (Limit: 10)."
+      }
+    },
+    {
+      "id": 2,
+      "module": "builtin:BasicFeeder",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "array": "{{1.hooks}}"
+      },
+      "metadata": {
+        "designer": {"x": 300, "y": 0},
+        "notes": "Iterates through all 10 UGC hook variants in a single scenario run."
+      }
+    },
+    {
+      "id": 3,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {
+        "handleErrors": true,
+        "useNewZLibDeCompress": true
+      },
+      "mapper": {
+        "url": "https://api.eumelos.com/v1/videos",
+        "method": "post",
+        "headers": [
+          {"name": "Authorization", "value": "Bearer YOUR_EUMELOS_API_KEY"},
+          {"name": "Content-Type", "value": "application/json"}
+        ],
+        "bodyType": "raw",
+        "contentType": "application/json",
+        "data": "{\"model\":\"minimax-h3-pro\",\"prompt\":\"{{replace(2.prompt; \\\"\\\"\\\"\\\"; \\\"\\\\\\\"\\\")}}\",\"aspect_ratio\":\"9:16\",\"duration_sec\":5,\"style\":\"ugc_handheld\",\"enhance_prompt\":true,\"auto_split\":false}",
+        "parseResponse": true,
+        "timeout": 30
+      },
+      "metadata": {
+        "designer": {"x": 600, "y": 0},
+        "notes": "Submits each 5s 9:16 UGC hook ($0.20/clip). Replace YOUR_EUMELOS_API_KEY from eumelos.com/account."
+      }
+    },
+    {
+      "id": 4,
+      "module": "util:FunctionSleep",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "duration": 90
+      },
+      "metadata": {
+        "designer": {"x": 900, "y": 0},
+        "notes": "Waits 90s for RTX PRO 6000 render (~60-95s wall time for 5s Pro clips). For instant async delivery, pass webhook_url in Module 3."
+      }
+    },
+    {
+      "id": 5,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {
+        "handleErrors": true,
+        "useNewZLibDeCompress": true
+      },
+      "mapper": {
+        "url": "https://api.eumelos.com/v1/videos/{{3.data.id}}",
+        "method": "get",
+        "headers": [
+          {"name": "Authorization", "value": "Bearer YOUR_EUMELOS_API_KEY"}
+        ],
+        "parseResponse": true,
+        "timeout": 30
+      },
+      "metadata": {
+        "designer": {"x": 1200, "y": 0},
+        "notes": "Fetches completed job status and temporary MP4 download URL (valid 72h)."
+      }
+    },
+    {
+      "id": 6,
+      "module": "http:ActionGetFile",
+      "version": 3,
+      "parameters": {},
+      "mapper": {
+        "url": "{{5.data.video_url}}",
+        "serializeUrl": false,
+        "shareCookies": false
+      },
+      "metadata": {
+        "designer": {"x": 1500, "y": 0},
+        "notes": "Downloads the rendered MP4 binary."
+      },
+      "filter": {
+        "name": "Only if completed",
+        "conditions": [
+          [
+            {
+              "a": "{{5.data.status}}",
+              "b": "completed",
+              "o": "text:equal"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "module": "google-drive:uploadAFile",
+      "version": 4,
+      "parameters": {
+        "__IMTCONN__": 0
+      },
+      "mapper": {
+        "destination": "drive",
+        "folderId": "YOUR_GOOGLE_DRIVE_FOLDER_ID",
+        "fileName": "{{2.hook_id}}_{{3.data.id}}.mp4",
+        "data": "{{6.data}}"
+      },
+      "metadata": {
+        "designer": {"x": 1800, "y": 0},
+        "notes": "Uploads each rendered 9:16 UGC hook MP4 to your Google Drive campaign folder."
+      }
+    },
+    {
+      "id": 8,
+      "module": "slack:CreateMessage",
+      "version": 4,
+      "parameters": {
+        "__IMTCONN__": 0
+      },
+      "mapper": {
+        "channel": "YOUR_SLACK_CHANNEL_ID",
+        "text": "UGC Hook Ready: *{{2.hook_id}}* ({{2.angle}}) | Job `{{3.data.id}}` | Cost: ${{3.data.billed_usd}} | Drive: {{7.webViewLink}}"
+      },
+      "metadata": {
+        "designer": {"x": 2100, "y": 0},
+        "notes": "Notifies your creative/media-buying Slack channel as each variant lands."
+      }
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    },
+    "zone": "us1.make.com"
+  }
+}

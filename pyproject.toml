@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eumelos-automation-kit"
+version = "0.1.0"
+description = "Batch UGC video CLI, MCP server, and plug-and-play n8n & Make.com templates for Eumelos (api.eumelos.com)"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+mcp = ["mcp>=1.2.0", "httpx>=0.27.0"]
+
+[project.scripts]
+eumelos = "eumelos_cli:main"
+
+[tool.setuptools]
+py-modules = ["eumelos_cli", "eumelos_mcp_server"]
