@@ -1,349 +1,309 @@
 {
+  "meta": {
+    "instanceId": "eumelos-official-n8n-template",
+    "templateCredsSetupCompleted": false
+  },
   "name": "Eumelos AI Video Batch Pipeline (Google Sheets -> API -> Webhook -> Drive & Slack)",
+  "tags": [
+    { "name": "ai-video" },
+    { "name": "eumelos" },
+    { "name": "ugc" },
+    { "name": "automation" }
+  ],
   "nodes": [
     {
       "parameters": {
-        "content": "## Eumelos AI Video + Native Lip-Sync Pipeline ($0.20 / 5s clip)\n\n**Setup (3 minutes):**\n1. Get a pay-as-you-go API key at https://eumelos.com/account (no subscription; credits never expire).\n2. Set n8n environment variable `EUMELOS_API_KEY=eum_...` (or paste into HTTP Header Auth).\n3. Connect Google Sheets, Google Drive, and Slack credentials.\n4. Copy the Production URL of the **Webhook: Video Ready** node into `webhook_url` on the **Submit to Eumelos API** node.\n\n**Sheet Columns Required:** `row_id`, `prompt`, `aspect_ratio` (`9:16` or `16:9`), `duration_sec` (`5` or `10`), `style` (`ugc_handheld`, `studio_35mm`, `stylized_3d`, `anime_2d`, `auto`), `auto_split` (`true`/`false`), `status`, `job_id`, `billed_usd`, `drive_url`",
-        "height": 340,
-        "width": 440,
+        "content": "## Eumelos AI Video Batch Pipeline\n\n### How it works\n1. **Dispatch:** Polls Google Sheets every 5 minutes for rows where `status = queued` and submits each prompt to `POST https://api.eumelos.com/v1/videos` with an async webhook URL.\n2. **Track:** Marks each row `rendering` with the returned `job_id` and exact `billed_usd` (`$0.040/sec` = `$0.20` per 5s clip).\n3. **Deliver:** Receives the completion webhook, downloads the MP4, uploads it to Google Drive, updates Sheets to `done`, and posts to Slack (or alerts on auto-refunded failures).\n\n### Setup steps\n- Get a pay-as-you-go API key at https://eumelos.com/account and set `EUMELOS_API_KEY` in n8n.\n- Connect Google Sheets, Google Drive, and Slack credentials and replace the `YOUR_*` IDs.\n- Copy the Production URL from **Trigger on Video Ready** into `webhook_url` on **Post to Eumelos API**.\n- Sheet columns: `row_id`, `prompt`, `aspect_ratio`, `duration_sec`, `style`, `auto_split`, `status`, `job_id`, `billed_usd`, `drive_url`.",
+        "width": 460,
+        "height": 540,
         "color": 4
       },
-      "id": "sticky-setup",
-      "name": "Setup Instructions",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-240, -180]
+      "position": [-280, -40],
+      "id": "d1bba274-2c0b-4f95-a167-77692b7a6daf",
+      "name": "Overview & Setup"
     },
     {
+      "parameters": {
+        "content": "### 1. Queue Dispatcher (Google Sheets -> Eumelos API)\nReads `queued` rows every 5 minutes, submits render jobs asynchronously with `webhook_url`, and logs `job_id` + `billed_usd`.",
+        "width": 980,
+        "height": 260,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [220, -100],
+      "id": "note-flow-dispatch",
+      "name": "Step 1 Note"
+    },
+    {
+      "parameters": {
+        "content": "### 2. Async Webhook Receiver (Download -> Drive -> Sheets -> Slack)\nCatches Eumelos completion callbacks, archives finished MP4s to Google Drive, updates Sheets, and notifies Slack (with an error branch for auto-refunded failures).",
+        "width": 1500,
+        "height": 380,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [220, 200],
+      "id": "note-flow-callback",
+      "name": "Step 2 Note"
+    },
+    {
+      "id": "trigger-schedule",
+      "name": "When Scheduled Every 5 Minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [260, 0],
       "parameters": {
         "rule": {
-          "interval": [
-            {
-              "field": "minutes",
-              "minutesInterval": 5
-            }
-          ]
+          "interval": [{ "field": "minutes", "minutesInterval": 5 }]
         }
       },
-      "id": "trigger-schedule",
-      "name": "Schedule Trigger (Every 5m)",
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "position": [260, 0]
+      "typeVersion": 1.2
     },
     {
-      "parameters": {
-        "operation": "read",
-        "documentId": {
-          "__rl": true,
-          "value": "YOUR_GOOGLE_SHEET_ID",
-          "mode": "id"
-        },
-        "sheetName": {
-          "__rl": true,
-          "value": "Hooks",
-          "mode": "name"
-        },
-        "filtersUI": {
-          "values": [
-            {
-              "lookupColumn": "status",
-              "lookupValue": "queued"
-            }
-          ]
-        },
-        "options": {}
-      },
       "id": "sheets-read",
-      "name": "Google Sheets: Get Queued Prompts",
+      "name": "Read Queued Prompts from Sheets",
       "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.5,
       "position": [500, 0],
+      "parameters": {
+        "options": {},
+        "filtersUI": {
+          "values": [{ "lookupValue": "queued", "lookupColumn": "status" }]
+        },
+        "operation": "read",
+        "sheetName": { "__rl": true, "mode": "name", "value": "Hooks" },
+        "documentId": { "__rl": true, "mode": "id", "value": "YOUR_GOOGLE_SHEET_ID" }
+      },
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
           "name": "Google Sheets account"
         }
-      }
+      },
+      "typeVersion": 4.5
     },
     {
+      "id": "http-submit",
+      "name": "Post to Eumelos API",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [760, 0],
       "parameters": {
-        "method": "POST",
         "url": "https://api.eumelos.com/v1/videos",
+        "method": "POST",
+        "options": { "timeout": 30000 },
+        "jsonBody": "={{ JSON.stringify({ model: 'minimax-h3-pro', prompt: $json.prompt, aspect_ratio: $json.aspect_ratio || '9:16', duration_sec: Number($json.duration_sec || 5), style: $json.style || 'ugc_handheld', enhance_prompt: true, auto_split: String($json.auto_split || 'false').toLowerCase() === 'true', webhook_url: 'https://YOUR-N8N-DOMAIN.com/webhook/eumelos-video-ready' }) }}",
+        "sendBody": true,
         "sendHeaders": true,
+        "specifyBody": "json",
         "headerParameters": {
           "parameters": [
-            {
-              "name": "Authorization",
-              "value": "=Bearer {{ $env.EUMELOS_API_KEY }}"
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
+            { "name": "Authorization", "value": "=Bearer {{ $env.EUMELOS_API_KEY }}" },
+            { "name": "Content-Type", "value": "application/json" }
           ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ model: 'minimax-h3-pro', prompt: $json.prompt, aspect_ratio: $json.aspect_ratio || '9:16', duration_sec: Number($json.duration_sec || 5), style: $json.style || 'ugc_handheld', enhance_prompt: true, auto_split: String($json.auto_split || 'false').toLowerCase() === 'true', webhook_url: 'https://YOUR-N8N-DOMAIN.com/webhook/eumelos-video-ready' }) }}",
-        "options": {
-          "timeout": 30000
         }
       },
-      "id": "http-submit",
-      "name": "Submit to Eumelos API",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [760, 0]
+      "typeVersion": 4.2
     },
     {
+      "id": "sheets-mark-rendering",
+      "name": "Update Rendering Status in Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [1020, 0],
       "parameters": {
-        "operation": "update",
-        "documentId": {
-          "__rl": true,
-          "value": "YOUR_GOOGLE_SHEET_ID",
-          "mode": "id"
-        },
-        "sheetName": {
-          "__rl": true,
-          "value": "Hooks",
-          "mode": "name"
-        },
         "columns": {
-          "mappingMode": "defineBelow",
           "value": {
-            "row_id": "={{ $('Google Sheets: Get Queued Prompts').item.json.row_id }}",
-            "status": "rendering",
             "job_id": "={{ $json.id }}",
+            "row_id": "={{ $('Read Queued Prompts from Sheets').item.json.row_id }}",
+            "status": "rendering",
             "billed_usd": "={{ $json.billed_usd }}"
           },
+          "mappingMode": "defineBelow",
           "matchingColumns": ["row_id"]
         },
-        "options": {}
+        "options": {},
+        "operation": "update",
+        "sheetName": { "__rl": true, "mode": "name", "value": "Hooks" },
+        "documentId": { "__rl": true, "mode": "id", "value": "YOUR_GOOGLE_SHEET_ID" }
       },
-      "id": "sheets-mark-rendering",
-      "name": "Google Sheets: Mark Rendering",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.5,
-      "position": [1020, 0],
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
           "name": "Google Sheets account"
         }
-      }
-    },
-    {
-      "parameters": {
-        "httpMethod": "POST",
-        "path": "eumelos-video-ready",
-        "responseMode": "onReceived",
-        "options": {}
       },
-      "id": "webhook-ready",
-      "name": "Webhook: Video Ready",
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
-      "position": [260, 320],
-      "webhookId": "eumelos-video-ready"
+      "typeVersion": 4.5
     },
     {
+      "id": "webhook-ready",
+      "name": "Trigger on Video Ready",
+      "type": "n8n-nodes-base.webhook",
+      "position": [260, 320],
+      "webhookId": "eumelos-video-ready",
+      "parameters": {
+        "path": "eumelos-video-ready",
+        "options": {},
+        "httpMethod": "POST",
+        "responseMode": "onReceived"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "if-completed",
+      "name": "If Render Successful",
+      "type": "n8n-nodes-base.if",
+      "position": [500, 320],
       "parameters": {
         "conditions": {
-          "options": {
-            "caseSensitive": false,
-            "typeValidation": "strict"
-          },
+          "options": { "caseSensitive": false, "typeValidation": "strict" },
           "conditions": [
             {
               "id": "cond-completed",
+              "operator": { "type": "string", "operation": "equals" },
               "leftValue": "={{ $json.body.status }}",
-              "rightValue": "completed",
-              "operator": {
-                "type": "string",
-                "operation": "equals"
-              }
+              "rightValue": "completed"
             }
           ]
         }
       },
-      "id": "if-completed",
-      "name": "IF Render Completed",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [500, 320]
+      "typeVersion": 2.2
     },
     {
+      "id": "http-download",
+      "name": "Fetch Rendered Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [760, 260],
       "parameters": {
-        "method": "GET",
         "url": "={{ $json.body.video_url }}",
+        "method": "GET",
         "options": {
+          "timeout": 60000,
           "response": {
             "response": {
               "responseFormat": "file",
               "outputPropertyName": "data"
             }
-          },
-          "timeout": 60000
+          }
         }
       },
-      "id": "http-download",
-      "name": "Download Rendered MP4",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [760, 260]
+      "typeVersion": 4.2
     },
     {
-      "parameters": {
-        "name": "={{ 'eumelos_' + $('Webhook: Video Ready').item.json.body.id + '.mp4' }}",
-        "driveId": {
-          "__rl": true,
-          "mode": "list",
-          "value": "My Drive"
-        },
-        "folderId": {
-          "__rl": true,
-          "value": "YOUR_GOOGLE_DRIVE_FOLDER_ID",
-          "mode": "id"
-        },
-        "options": {}
-      },
       "id": "drive-upload",
-      "name": "Google Drive: Upload MP4",
+      "name": "Upload Video to Google Drive",
       "type": "n8n-nodes-base.googleDrive",
-      "typeVersion": 3,
       "position": [1020, 260],
+      "parameters": {
+        "name": "={{ 'eumelos_' + $('Trigger on Video Ready').item.json.body.id + '.mp4' }}",
+        "driveId": { "__rl": true, "mode": "list", "value": "My Drive" },
+        "options": {},
+        "folderId": { "__rl": true, "mode": "id", "value": "YOUR_GOOGLE_DRIVE_FOLDER_ID" }
+      },
       "credentials": {
         "googleDriveOAuth2Api": {
           "id": "REPLACE_WITH_GOOGLE_DRIVE_CREDENTIAL_ID",
           "name": "Google Drive account"
         }
-      }
+      },
+      "typeVersion": 3
     },
     {
+      "id": "sheets-mark-done",
+      "name": "Update Completion Status in Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [1280, 260],
       "parameters": {
-        "operation": "update",
-        "documentId": {
-          "__rl": true,
-          "value": "YOUR_GOOGLE_SHEET_ID",
-          "mode": "id"
-        },
-        "sheetName": {
-          "__rl": true,
-          "value": "Hooks",
-          "mode": "name"
-        },
         "columns": {
-          "mappingMode": "defineBelow",
           "value": {
-            "job_id": "={{ $('Webhook: Video Ready').item.json.body.id }}",
+            "job_id": "={{ $('Trigger on Video Ready').item.json.body.id }}",
             "status": "done",
             "drive_url": "={{ $json.webViewLink }}"
           },
+          "mappingMode": "defineBelow",
           "matchingColumns": ["job_id"]
         },
-        "options": {}
+        "options": {},
+        "operation": "update",
+        "sheetName": { "__rl": true, "mode": "name", "value": "Hooks" },
+        "documentId": { "__rl": true, "mode": "id", "value": "YOUR_GOOGLE_SHEET_ID" }
       },
-      "id": "sheets-mark-done",
-      "name": "Google Sheets: Mark Done",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.5,
-      "position": [1280, 260],
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
           "name": "Google Sheets account"
         }
-      }
+      },
+      "typeVersion": 4.5
     },
     {
-      "parameters": {
-        "select": "channel",
-        "channelId": {
-          "__rl": true,
-          "value": "YOUR_SLACK_CHANNEL_ID",
-          "mode": "id"
-        },
-        "text": "={{ ':clapper: *Eumelos Render Ready*\\n• Job: `' + $('Webhook: Video Ready').item.json.body.id + '`\\n• Duration: ' + $('Webhook: Video Ready').item.json.body.duration_sec + 's | Cost: $' + $('Webhook: Video Ready').item.json.body.billed_usd + '\\n• Google Drive: ' + $('Google Drive: Upload MP4').item.json.webViewLink }}",
-        "otherOptions": {}
-      },
       "id": "slack-notify",
-      "name": "Slack: Post Ready Clip",
+      "name": "Announce Video Ready in Slack",
       "type": "n8n-nodes-base.slack",
-      "typeVersion": 2.2,
       "position": [1540, 260],
-      "credentials": {
-        "slackApi": {
-          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
-          "name": "Slack account"
-        }
-      }
-    },
-    {
       "parameters": {
+        "text": "={{ ':clapper: *Eumelos Render Ready*\\n• Job: `' + $('Trigger on Video Ready').item.json.body.id + '`\\n• Duration: ' + $('Trigger on Video Ready').item.json.body.duration_sec + 's | Cost: $' + $('Trigger on Video Ready').item.json.body.billed_usd + '\\n• Google Drive: ' + $('Upload Video to Google Drive').item.json.webViewLink }}",
         "select": "channel",
-        "channelId": {
-          "__rl": true,
-          "value": "YOUR_SLACK_CHANNEL_ID",
-          "mode": "id"
-        },
-        "text": "={{ ':warning: *Eumelos Render Failed (Auto-Refunded)*\\n• Job: `' + $json.body.id + '`\\n• Error: ' + ($json.body.error || 'Unknown worker error') }}",
+        "channelId": { "__rl": true, "mode": "id", "value": "YOUR_SLACK_CHANNEL_ID" },
         "otherOptions": {}
       },
-      "id": "slack-error",
-      "name": "Slack: Notify Auto-Refund",
-      "type": "n8n-nodes-base.slack",
-      "typeVersion": 2.2,
-      "position": [760, 440],
       "credentials": {
         "slackApi": {
           "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
           "name": "Slack account"
         }
-      }
+      },
+      "typeVersion": 2.2
+    },
+    {
+      "id": "slack-error",
+      "name": "Notify Refund via Slack",
+      "type": "n8n-nodes-base.slack",
+      "position": [760, 440],
+      "parameters": {
+        "text": "={{ ':warning: *Eumelos Render Failed (Auto-Refunded)*\\n• Job: `' + $json.body.id + '`\\n• Error: ' + ($json.body.error || 'Unknown worker error') }}",
+        "select": "channel",
+        "channelId": { "__rl": true, "mode": "id", "value": "YOUR_SLACK_CHANNEL_ID" },
+        "otherOptions": {}
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "typeVersion": 2.2
     }
   ],
+  "active": false,
+  "settings": { "executionOrder": "v1" },
   "connections": {
-    "Schedule Trigger (Every 5m)": {
-      "main": [[{"node": "Google Sheets: Get Queued Prompts", "type": "main", "index": 0}]]
-    },
-    "Google Sheets: Get Queued Prompts": {
-      "main": [[{"node": "Submit to Eumelos API", "type": "main", "index": 0}]]
-    },
-    "Submit to Eumelos API": {
-      "main": [[{"node": "Google Sheets: Mark Rendering", "type": "main", "index": 0}]]
-    },
-    "Webhook: Video Ready": {
-      "main": [[{"node": "IF Render Completed", "type": "main", "index": 0}]]
-    },
-    "IF Render Completed": {
+    "If Render Successful": {
       "main": [
-        [{"node": "Download Rendered MP4", "type": "main", "index": 0}],
-        [{"node": "Slack: Notify Auto-Refund", "type": "main", "index": 0}]
+        [{ "node": "Fetch Rendered Video", "type": "main", "index": 0 }],
+        [{ "node": "Notify Refund via Slack", "type": "main", "index": 0 }]
       ]
     },
-    "Download Rendered MP4": {
-      "main": [[{"node": "Google Drive: Upload MP4", "type": "main", "index": 0}]]
+    "Trigger on Video Ready": {
+      "main": [[{ "node": "If Render Successful", "type": "main", "index": 0 }]]
     },
-    "Google Drive: Upload MP4": {
-      "main": [[{"node": "Google Sheets: Mark Done", "type": "main", "index": 0}]]
+    "Fetch Rendered Video": {
+      "main": [[{ "node": "Upload Video to Google Drive", "type": "main", "index": 0 }]]
     },
-    "Google Sheets: Mark Done": {
-      "main": [[{"node": "Slack: Post Ready Clip", "type": "main", "index": 0}]]
+    "Post to Eumelos API": {
+      "main": [[{ "node": "Update Rendering Status in Sheets", "type": "main", "index": 0 }]]
+    },
+    "Upload Video to Google Drive": {
+      "main": [[{ "node": "Update Completion Status in Sheets", "type": "main", "index": 0 }]]
+    },
+    "Update Completion Status in Sheets": {
+      "main": [[{ "node": "Announce Video Ready in Slack", "type": "main", "index": 0 }]]
+    },
+    "When Scheduled Every 5 Minutes": {
+      "main": [[{ "node": "Read Queued Prompts from Sheets", "type": "main", "index": 0 }]]
+    },
+    "Read Queued Prompts from Sheets": {
+      "main": [[{ "node": "Post to Eumelos API", "type": "main", "index": 0 }]]
     }
-  },
-  "active": false,
-  "settings": {
-    "executionOrder": "v1"
-  },
-  "meta": {
-    "templateCredsSetupCompleted": false,
-    "instanceId": "eumelos-official-n8n-template"
-  },
-  "tags": [
-    {"name": "ai-video"},
-    {"name": "eumelos"},
-    {"name": "ugc"},
-    {"name": "automation"}
-  ]
+  }
 }
