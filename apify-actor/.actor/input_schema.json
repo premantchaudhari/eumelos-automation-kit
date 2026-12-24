@@ -28,9 +28,10 @@
     },
     "durationSec": {
       "title": "Duration (seconds)",
-      "description": "Clip length in seconds. 5 is a single shot; 8 and 10 render a continuous shot or a two-shot stitch.",
+      "description": "Clip length in seconds, 4 to 10. 5 is a single shot; 8 and 10 render a continuous shot or a two-shot stitch.",
       "type": "integer",
-      "enum": [5, 8, 10],
+      "minimum": 4,
+      "maximum": 10,
       "default": 5
     },
     "style": {
