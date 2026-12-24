@@ -1,0 +1,19 @@
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    required:
+      - eumelosApiKey
+    properties:
+      eumelosApiKey:
+        type: string
+        title: Eumelos API Key
+        description: Pay-as-you-go API key from https://eumelos.com/account (eum_...)
+  commandFunction: |-
+    (config) => ({
+      command: "python3",
+      args: ["eumelos_mcp_server.py"],
+      env: {
+        EUMELOS_API_KEY: config.eumelosApiKey
+      }
+    })

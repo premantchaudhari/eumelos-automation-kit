@@ -1,0 +1,47 @@
+{
+  "title": "Eumelos Batch UGC Video Generator Input",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "eumelosApiKey": {
+      "title": "Eumelos API Key",
+      "type": "string",
+      "description": "Pay-as-you-go API key from https://eumelos.com/account (starts with eum_)",
+      "editor": "textfield",
+      "isSecret": true
+    },
+    "prompts": {
+      "title": "Prompts",
+      "type": "array",
+      "description": "List of video prompts (wrap spoken dialogue in <d>[English] ...</d>)",
+      "editor": "stringList",
+      "default": [
+        "Vertical 9:16 handheld smartphone UGC in a bright sunlit home office. A founder speaks clearly to camera: <d>[English] Twenty cents per spoken clip, zero monthly subscription, and credits that never expire.</d>"
+      ]
+    },
+    "aspectRatio": {
+      "title": "Aspect Ratio",
+      "type": "string",
+      "enum": ["9:16", "16:9"],
+      "default": "9:16"
+    },
+    "durationSec": {
+      "title": "Duration (seconds)",
+      "type": "integer",
+      "enum": [5, 8, 10],
+      "default": 5
+    },
+    "style": {
+      "title": "Style Preset",
+      "type": "string",
+      "enum": ["ugc_handheld", "studio_35mm", "stylized_3d", "anime_2d", "auto"],
+      "default": "ugc_handheld"
+    },
+    "autoSplit": {
+      "title": "2-Shot Auto-Split (8s/10s)",
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": ["eumelosApiKey", "prompts"]
+}
