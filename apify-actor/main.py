@@ -31,7 +31,7 @@ async def render_one(
         "enhance_prompt": True,
         "auto_split": bool(auto_split) if duration_sec >= 8 else False,
     }
-    resp = await client.post(f"{API_BASE}/v1/videos", json=payload, headers=headers)
+    resp = await client.post(f"{API_BASE}/v1/videos/generate", json=payload, headers=headers)
     resp.raise_for_status()
     created = resp.json()
     job_id = created["id"]

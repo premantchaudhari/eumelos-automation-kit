@@ -1,6 +1,7 @@
 {
   "actorOutputSchemaVersion": 1,
   "title": "Eumelos Batch UGC Video Generator Output",
+  "type": "object",
   "properties": {
     "results": {
       "type": "string",

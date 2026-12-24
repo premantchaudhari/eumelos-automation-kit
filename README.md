@@ -1,6 +1,6 @@
 # Eumelos Automation Kit (CLI + MCP Server + n8n & Make.com Templates)
 
-Plug-and-play batch video & native lip-sync automation tools for **[Eumelos](https://eumelos.com)** (`api.eumelos.com`).
+Plug-and-play batch video & lip-sync automation tools for **[Eumelos](https://eumelos.com)** (`api.eumelos.com`).
 
 - **Exact nominal pricing:** `$0.040/sec` (`5s = $0.20`, `10s = $0.40`) — no monthly subscription, credits never expire.
 - **Built-in safety net:** Failed renders auto-refund; 1-click self-serve Glitch Refunds (up to 2/account within 24h).
@@ -9,7 +9,7 @@ Plug-and-play batch video & native lip-sync automation tools for **[Eumelos](htt
 
 1. **`eumelos_cli.py`** — Zero-dependency Python CLI for single renders and concurrent CSV batch UGC runs (`manifest.csv` + MP4 downloads).
 2. **`eumelos_mcp_server.py`** — MCP server exposing `generate_video`, `check_video_status`, and `enhance_video_prompt` to Claude Desktop, Cursor, and AI agents.
-3. **`templates/n8n/eumelos-n8n-sheets-to-drive-slack.json`** — Google Sheets → `POST /v1/videos` → Webhook → Google Drive + Slack.
+3. **`templates/n8n/eumelos-n8n-sheets-to-drive-slack.json`** — Google Sheets → `POST /v1/videos/generate` → Webhook → Google Drive + Slack.
 4. **`templates/make/eumelos-make-batch-ugc-10x-blueprint.json`** — 10-variant 9:16 UGC hook batch generator ($2.00 total run).
 
 ## Quickstart: Batch UGC CLI (Zero Dependencies)
@@ -45,6 +45,12 @@ Add to your MCP config (`claude_desktop_config.json` or `.cursor/mcp.json`):
   }
 }
 ```
+
+## Glama MCP Server Listing
+
+Eumelos MCP server on Glama: https://glama.ai/mcp/servers/premantchaudhari/eumelos-automation-kit
+
+On Glama you can browse the server's tools, check its quality score, and test it online using [MCP Inspector](https://glama.ai/mcp/inspector) before installing locally.
 
 ## Quickstart: n8n & Make.com
 

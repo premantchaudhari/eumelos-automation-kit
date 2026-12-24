@@ -38,7 +38,7 @@ async def generate_video(
     auto_split: bool = False,
     webhook_url: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Queue a MiniMax H3 Pro video with native 48kHz lip-sync audio ($0.040/sec).
+    """Queue a MiniMax H3 Pro video with 48 kHz mastered lip-sync audio ($0.040/sec).
 
     Wrap spoken dialogue in <d>[English] exact words</d> (or [Hindi], [Spanish], etc.).
     Returns job id, billed_usd, and poll_url. Poll with check_video_status(job_id).
@@ -56,7 +56,7 @@ async def generate_video(
         payload["webhook_url"] = webhook_url
 
     async with httpx.AsyncClient(timeout=45.0) as client:
-        resp = await client.post(f"{API_BASE}/v1/videos", json=payload, headers=_headers())
+        resp = await client.post(f"{API_BASE}/v1/videos/generate", json=payload, headers=_headers())
         resp.raise_for_status()
         return resp.json()
 

@@ -1,6 +1,6 @@
 # Eumelos Batch AI Video & Lip-Sync Generator
 
-Batch-generate 768p AI videos with native 48kHz spoken lip-sync audio via **[Eumelos](https://eumelos.com)** (`api.eumelos.com`).
+Batch-generate 768p AI videos with 48 kHz mastered lip-sync audio via **[Eumelos](https://eumelos.com)** (`api.eumelos.com`).
 
 ## Why Use This Actor
 

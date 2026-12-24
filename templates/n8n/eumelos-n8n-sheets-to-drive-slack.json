@@ -13,7 +13,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Eumelos AI Video Batch Pipeline\n\n### How it works\n1. **Dispatch:** Polls Google Sheets every 5 minutes for rows where `status = queued` and submits each prompt to `POST https://api.eumelos.com/v1/videos` with an async webhook URL.\n2. **Track:** Marks each row `rendering` with the returned `job_id` and exact `billed_usd` (`$0.040/sec` = `$0.20` per 5s clip).\n3. **Deliver:** Receives the completion webhook, downloads the MP4, uploads it to Google Drive, updates Sheets to `done`, and posts to Slack (or alerts on auto-refunded failures).\n\n### Setup steps\n- Get a pay-as-you-go API key at https://eumelos.com/account and set `EUMELOS_API_KEY` in n8n.\n- Connect Google Sheets, Google Drive, and Slack credentials and replace the `YOUR_*` IDs.\n- Copy the Production URL from **Trigger on Video Ready** into `webhook_url` on **Post to Eumelos API**.\n- Sheet columns: `row_id`, `prompt`, `aspect_ratio`, `duration_sec`, `style`, `auto_split`, `status`, `job_id`, `billed_usd`, `drive_url`.",
+        "content": "## Eumelos AI Video Batch Pipeline\n\n### How it works\n1. **Dispatch:** Polls Google Sheets every 5 minutes for rows where `status = queued` and submits each prompt to `POST https://api.eumelos.com/v1/videos/generate` with an async webhook URL.\n2. **Track:** Marks each row `rendering` with the returned `job_id` and exact `billed_usd` (`$0.040/sec` = `$0.20` per 5s clip).\n3. **Deliver:** Receives the completion webhook, downloads the MP4, uploads it to Google Drive, updates Sheets to `done`, and posts to Slack (or alerts on auto-refunded failures).\n\n### Setup steps\n- Get a pay-as-you-go API key at https://eumelos.com/account and set `EUMELOS_API_KEY` in n8n.\n- Connect Google Sheets, Google Drive, and Slack credentials and replace the `YOUR_*` IDs.\n- Copy the Production URL from **Trigger on Video Ready** into `webhook_url` on **Post to Eumelos API**.\n- Sheet columns: `row_id`, `prompt`, `aspect_ratio`, `duration_sec`, `style`, `auto_split`, `status`, `job_id`, `billed_usd`, `drive_url`.",
         "width": 460,
         "height": 540,
         "color": 4
@@ -90,7 +90,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "position": [760, 0],
       "parameters": {
-        "url": "https://api.eumelos.com/v1/videos",
+        "url": "https://api.eumelos.com/v1/videos/generate",
         "method": "POST",
         "options": { "timeout": 30000 },
         "jsonBody": "={{ JSON.stringify({ model: 'minimax-h3-pro', prompt: $json.prompt, aspect_ratio: $json.aspect_ratio || '9:16', duration_sec: Number($json.duration_sec || 5), style: $json.style || 'ugc_handheld', enhance_prompt: true, auto_split: String($json.auto_split || 'false').toLowerCase() === 'true', webhook_url: 'https://YOUR-N8N-DOMAIN.com/webhook/eumelos-video-ready' }) }}",
