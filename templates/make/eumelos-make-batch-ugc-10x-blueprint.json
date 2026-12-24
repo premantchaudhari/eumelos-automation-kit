@@ -36,7 +36,7 @@
         "useNewZLibDeCompress": true
       },
       "mapper": {
-        "url": "https://api.eumelos.com/v1/videos",
+        "url": "https://api.eumelos.com/v1/videos/generate",
         "method": "post",
         "headers": [
           {"name": "Authorization", "value": "Bearer YOUR_EUMELOS_API_KEY"},
